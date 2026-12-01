@@ -48,15 +48,15 @@ h2{font-size:17px;margin:26px 0 10px;padding-left:8px;border-left:4px solid var(
 .wk.now{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac2)}
 .wk header .btn{position:absolute;right:0}
 .wk header{position:relative;border:0;background:none;display:flex;justify-content:center;align-items:center;margin-bottom:8px;font-weight:600;font-size:14px}
-.four{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,2fr)) minmax(0,1fr);gap:8px}
 .cell.wf .pair{justify-content:center;flex-direction:column;align-items:center;gap:4px}
-.cell.wf .pair>.mini{flex:none;width:calc(50% - 2px)}
+.cell.wf .pair>.mini{flex:none;width:100%}
 .cell{display:flex;flex-direction:column}
 .cell .pair{width:100%;margin-bottom:4px}
 .cell .sc{align-self:center;margin-top:auto}
 @media(max-width:640px){
 .wk{padding:8px 6px}
-.four{gap:4px}
+.four{gap:4px;grid-template-columns:repeat(5,minmax(0,1fr))}
 .cell{padding:3px;font-size:10px;line-height:1.25}
 .cell.wf .pair>.mini{width:100%}
 .cell .pair{flex-direction:column;gap:3px}
