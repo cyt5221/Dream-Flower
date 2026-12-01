@@ -200,8 +200,9 @@ function form({title,fields,vals={},onSave}){
 const confirmDel=m=>confirm(m||'確定刪除？');
 
 /* ---------- 渲染 ---------- */
+const DL={rose:'夢神典藏',gold:'解夢限定',blue:'織夢獎勵'};
 function itemCard(x,list,extra=''){
-  return `<div class="item${x.rar?' r-'+esc(x.rar):list==='dream'?' r-rose':''}">${img(x.img)}<div class="n">${esc(x.name)}</div>${x.time?`<div class="t">${esc(x.time)}</div>`:''}${extra}${adm()?`<div class="acts"><button class="btn" data-a="edit" data-l="${list}" data-id="${x.id}">編輯</button><button class="btn d" data-a="del" data-l="${list}" data-id="${x.id}">刪除</button></div>`:''}</div>`;
+  return `<div class="item${x.rar?' r-'+esc(x.rar):list==='dream'?' r-rose':''}">${img(x.img)}<div class="n">${list==='draw'&&DL[x.rar]?DL[x.rar]+'<br>':''}${esc(x.name)}</div>${x.time?`<div class="t">${esc(x.time)}</div>`:''}${extra}${adm()?`<div class="acts"><button class="btn" data-a="edit" data-l="${list}" data-id="${x.id}">編輯</button><button class="btn d" data-a="del" data-l="${list}" data-id="${x.id}">刪除</button></div>`:''}</div>`;
 }
 const parseD=t=>{const [y,m,d]=t.split('-').map(Number);return new Date(y,m-1,d)};
 const rangeText=t=>{const d=parseD(t),e=new Date(d);e.setDate(e.getDate()+6);return `${d.getMonth()+1}/${d.getDate()}-${e.getMonth()+1}/${e.getDate()}`};
@@ -302,8 +303,8 @@ function evTime(e){
 }
 const evCover=e=>{for(const s of [...(e.subs||[])].sort(byDesc(subKey)))for(const c of s.contents||[])if(c.cover&&c.img)return c.img;return ''};
 const tags=x=>[x.src?(x.src==='其他'?(x.srcx||'其他'):x.src):'',x.fm?(x.fm==='其他'?(x.fmx||'其他'):x.fm):'',x.fo?(x.fo==='其他'?(x.fx||'其他'):x.fo):'',...(x.cats||[])].filter(Boolean);
-const subCard=(e,x)=>`<div class="card" style="background:var(--bg)"><div style="font-weight:600;margin-bottom:6px">${subTime(x)}</div><div class="chips">${tags(x).map(t=>`<span>${esc(t)}</span>`).join('')}</div><div class="grid" style="margin-top:8px">${(x.contents||[]).map(c=>`<div class="item ${c.rar?'r-'+esc(c.rar):''}">${img(c.img)}<div class="n">${esc(c.name)}</div></div>`).join('')||'<div class="empty">尚無內容</div>'}</div>${adm()?`<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-a="editsub" data-e="${e.id}" data-id="${x.id}">編輯</button><button class="btn d" data-a="delsub" data-e="${e.id}" data-id="${x.id}">刪除</button></div>`:''}</div>`;
-const LOOPS=[['hp','好評商店'],['fj','致富經'],['dx','調香小屋'],['sf','順風速遞'],['zh','簪花圍'],['jm','姐妹購']];
+const subCard=(e,x)=>`<div class="card" style="background:var(--bg)"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:8px"><b>${subTime(x)}</b><div class="chips">${tags(x).map(t=>`<span>${esc(t)}</span>`).join('')}</div></div><div class="grid" style="margin-top:8px">${(x.contents||[]).map(c=>`<div class="item ${c.rar?'r-'+esc(c.rar):''}">${img(c.img)}<div class="n">${esc(c.name)}</div></div>`).join('')||'<div class="empty">尚無內容</div>'}</div>${adm()?`<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-a="editsub" data-e="${e.id}" data-id="${x.id}">編輯</button><button class="btn d" data-a="delsub" data-e="${e.id}" data-id="${x.id}">刪除</button></div>`:''}</div>`;
+const LOOPS=[['hp','好評花店'],['fj','致富經'],['dx','調香小屋'],['sf','順風速遞'],['zh','簪花圍'],['jm','姐妹購']];
 const subnavHtml=()=>`<div class="subnav">${[['big','大型活動'],['loop','循環活動']].map(([k,t])=>`<button class="${k===subTab?'on':''}" data-a="subtab" data-s="${k}">${t}</button>`).join('')}</div>`;
 function renderLoop(){
   const LD=S.other.loop||{},cur=LOOPS.find(x=>x[0]===openL);
@@ -394,7 +395,7 @@ function render(){
 /* ---------- 事件 ---------- */
 const LISTS={dream:['flowers','織夢花'],comp:['flowers','伴生花'],extract:['flowers','抽出花'],outfit:['flowers','服裝及裝飾'],draw:['flowers','抽獎'],wf:['other','週花']};
 const arr=l=>l==='wf'?S.other.weekFlowers:S.flowers[l];
-const itemFields=l=>[{k:'name',t:'text',l:'名稱'},{k:'img',t:'img',l:'照片'}].concat(l==='comp'?[{k:'rar',t:'rar',l:'等級'}]:[]).concat(l==='wf'?[{k:'rar',t:'rar',l:'底色',o:[['gold','#f2cf5b'],['purple','#c9a2e6']]},{k:'start',t:'week',l:'週花起始日（限週一）'}]:[]);
+const itemFields=l=>[{k:'name',t:'text',l:'名稱'},{k:'img',t:'img',l:'照片'}].concat(l==='comp'?[{k:'rar',t:'rar',l:'等級'}]:[]).concat(l==='draw'?[{k:'rar',t:'rar',l:'底色',o:[['purple','#c9a2e6'],['rose','#f2a3c4'],['gold','#f2cf5b'],['blue','#8fbdf0']]}]:[]).concat(l==='wf'?[{k:'rar',t:'rar',l:'底色',o:[['gold','#f2cf5b'],['purple','#c9a2e6']]},{k:'start',t:'week',l:'週花起始日（限週一）'}]:[]);
 
 function closeZoom(){const z=document.getElementById('zoom');if(z){z.remove();document.body.style.overflow=''}}
 function openZoom(url){
