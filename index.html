@@ -51,7 +51,9 @@ h2{font-size:17px;margin:26px 0 10px;padding-left:8px;border-left:4px solid var(
 .four{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .cell.wf .pair{justify-content:center;flex-direction:column;align-items:center;gap:4px}
 .cell.wf .pair>.mini{flex:none;width:calc(50% - 2px)}
-.cell .lab{margin-bottom:3px}
+.cell{display:flex;flex-direction:column}
+.cell .pair{width:100%;margin-bottom:4px}
+.cell .sc{align-self:center;margin-top:auto}
 @media(max-width:640px){
 .wk{padding:8px 6px}
 .four{gap:4px}
@@ -60,7 +62,7 @@ h2{font-size:17px;margin:26px 0 10px;padding-left:8px;border-left:4px solid var(
 .cell .pair{flex-direction:column;gap:3px}
 .cell .pair>*{flex:none}
 .cell .mini{padding:3px;overflow-wrap:anywhere}
-.cell .sc{font-size:10px;padding:0 6px;margin-top:3px}
+.cell .sc{font-size:10px;padding:0 6px;margin-top:auto}
 .cell .empty{font-size:11px;padding:6px 0}
 }
 .cell{background:var(--ac2);border-radius:10px;padding:6px;text-align:center;font-size:12px;position:relative}
@@ -218,7 +220,7 @@ function renderCal(){
       cells+=`<div class="cell">${c&&(f||p)?`<div class="pair"><div class="mini r-rose">${img(f?.img)}<div>${esc(f?.name||'—')}</div></div><div class="mini ${p?.rar?'r-'+esc(p.rar):'r-none'}">${img(p?.img)}<div>${esc(p?.name||'—')}</div></div></div>${RS[p?.rar]?`<span class="sc">${RS[p.rar]}分</span>`:''}`:'<div class="empty">未設定</div>'}</div>`;
     }
     const wfs=S.other.weekFlowers.filter(x=>x.start===k);
-    cells+=`<div class="cell wf"><div class="lab">週花</div>${wfs.map(x=>`<div class="pair"><div class="mini ${x.rar?'r-'+esc(x.rar):'r-none'}">${img(x.img)}<div>${esc(x.name)}</div></div></div>`).join('')||'<div class="empty">未設定</div>'}</div>`;
+    cells+=`<div class="cell wf">${wfs.map(x=>`<div class="pair"><div class="mini ${x.rar?'r-'+esc(x.rar):'r-none'}">${img(x.img)}<div>${esc(x.name)}</div></div></div>`).join('')||'<div class="empty">未設定</div>'}<span class="sc">週花</span></div>`;
     h+=`<div class="wk ${k===nowK?'now':''}"><header><span>${d.getMonth()+1}/${d.getDate()} – ${e.getMonth()+1}/${e.getDate()}${k===nowK?' ・本週':''}</span>${adm()?`<button class="btn p" data-a="wedit" data-k="${k}">編輯雙倍果</button>`:''}</header><div class="four">${cells}</div></div>`;
     d=new Date(d);d.setDate(d.getDate()+7);
   }
