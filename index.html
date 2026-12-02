@@ -111,6 +111,7 @@ img[data-z]{cursor:zoom-in}
 #zoom{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out}
 #zoom img{max-width:94vw;max-height:88vh;object-fit:contain;border-radius:10px;background:#fff;cursor:default}
 .off{color:#9c9c9c!important}
+.grid.mq{grid-template-columns:repeat(4,minmax(0,1fr))}
 .note{background:var(--ac2);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:12px}
 </style>
 </head>
@@ -306,17 +307,33 @@ function evTime(e){
 const evCover=e=>{for(const s of [...(e.subs||[])].sort(byDesc(subKey)))for(const c of s.contents||[])if(c.cover&&c.img)return c.img;return ''};
 const tags=x=>[x.src?(x.src==='其他'?(x.srcx||'其他'):x.src):'',x.fm?(x.fm==='其他'?(x.fmx||'其他'):x.fm):'',x.fo?(x.fo==='其他'?(x.fx||'其他'):x.fo):'',...(x.cats||[])].filter(Boolean);
 const subCard=(e,x)=>`<div class="card" style="background:var(--bg)"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:8px"><b>${subTime(x)}</b><div class="chips">${tags(x).map(t=>`<span>${esc(t)}</span>`).join('')}</div></div><div class="grid" style="margin-top:8px">${(x.contents||[]).map(c=>`<div class="item ${c.rar?'r-'+esc(c.rar):''}">${img(c.img)}<div class="n">${esc(c.name)}</div></div>`).join('')||'<div class="empty">尚無內容</div>'}</div>${adm()?`<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-a="editsub" data-e="${e.id}" data-id="${x.id}">編輯</button><button class="btn d" data-a="delsub" data-e="${e.id}" data-id="${x.id}">刪除</button></div>`:''}</div>`;
-const LOOPS=[['hp','好評花店'],['fj','致富經'],['dx','調香小屋'],['sf','順風速遞'],['zh','簪花圍'],['jm','姐妹購']];
+const LOOPS=[['hp','好評花店'],['fj','致富經'],['dx','調香小屋'],['sf','順風速遞'],['zh','簪花圍'],['jm','姐妹購'],['mq','氈個毛球']];
 const DUAL={zh:['💰','📅'],jm:['💰','🆓']};
 const TE={flower:'🌸',outfit:'👗',title:'🏅'};
 const subnavHtml=()=>`<div class="subnav">${[['big','大型活動'],['loop','循環活動']].map(([k,t])=>`<button class="${k===subTab?'on':''}" data-a="subtab" data-s="${k}">${t}</button>`).join('')}</div>`;
+function mqForm(ed,id){
+  const cur=ed?find((S.other.loop||{}).mq||[],id):null;
+  const C=['金底','紫底','藍底','金底'],N=['第一個','第二個','第三個','第四個'],fields=[];
+  C.forEach((c,i)=>fields.push({k:'n'+i,t:'text',l:`${N[i]}名稱（${c}）`},{k:'i'+i,t:'img',l:`${N[i]}圖片`}));
+  fields.push({k:'on',t:'checks',l:'上架狀態',opts:[{id:'on',name:'已上架'}]});
+  const vals={on:cur&&cur.on?['on']:[]};
+  if(cur)(cur.items||[]).forEach((x,i)=>{vals['n'+i]=x.name;vals['i'+i]=x.img});
+  return form({title:(ed?'編輯':'新增')+'項目（第一個名稱會作為標題）',fields,vals,onSave:async v=>{
+    if(!v.n0)throw new Error('請輸入第一個名稱（作為標題）');
+    S.other.loop=S.other.loop||{};const L=S.other.loop.mq=S.other.loop.mq||[];
+    const o={items:[0,1,2,3].map(i=>({name:v['n'+i],img:v['i'+i]})),on:v.on.includes('on')};
+    if(ed)Object.assign(find(L,id),o);else L.push({id:uid(),...o});
+    await save('other');render();
+  }});
+}
 function renderLoop(){
   const LD=S.other.loop||{},cur=LOOPS.find(x=>x[0]===openL);
   let h=subnavHtml()+`<div class="grid ev">${LOOPS.map(([k,t])=>`<div class="item ${k===openL?'sel':''}" data-a="openl" data-id="${k}" style="cursor:pointer;padding:16px 8px"><div class="n" style="font-size:15px;font-weight:600">${t}</div></div>`).join('')}</div>`;
   if(cur){const k=cur[0],L=LD[k]||[],du=DUAL[k];
     const nm=(t,bd,on,te)=>`<div class="n ${on?'':'off'}">${on?'<span style="color:var(--ok)">✔</span> ':''}${TE[te]?TE[te]+' ':''}${esc(t)}${bd?' '+bd:''}</div>`;
     const acts=x=>adm()?`<div class="acts"><button class="btn" data-a="editl" data-k="${k}" data-id="${x.id}">編輯</button><button class="btn d" data-a="dell" data-k="${k}" data-id="${x.id}">刪除</button></div>`:'';
-    const card=x=>du&&(x.name2||x.img2)
+    const mqCard=x=>{const it=x.items||[],t=it[0]&&it[0].name||'';return `<div class="item" style="grid-column:1/-1;text-align:left"><div class="n ${x.on?'':'off'}" style="font-size:15px;font-weight:600;margin-bottom:6px">${x.on?'<span style="color:var(--ok)">✔</span> ':''}${esc(t)}</div><div class="grid mq" style="gap:6px">${['gold','purple','blue','gold'].map((c,i)=>`<div class="item r-${c}">${img(it[i]&&it[i].img)}<div class="n">${esc((it[i]&&it[i].name)||'')}</div></div>`).join('')}</div>${acts(x)}</div>`};
+    const card=x=>k==='mq'?mqCard(x):du&&(x.name2||x.img2)
       ?`<div class="item" style="grid-column:span 2"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>${img(x.img)}${nm(x.name,du[0],x.on,x.t1)}</div><div>${img(x.img2)}${nm(x.name2,du[1],x.on,x.t2)}</div></div>${acts(x)}</div>`
       :`<div class="item">${img(x.img)}${nm(x.name,'',x.on)}${acts(x)}</div>`;
     h+=`<div class="card" id="lpanel" style="margin-top:14px"><b style="font-size:17px">${cur[1]}</b>${adm()?`<div style="margin:10px 0"><button class="btn p" data-a="addl" data-k="${k}">＋ 新增項目</button></div>`:'<div style="height:10px"></div>'}<div class="grid">${L.map(card).join('')||'<div class="empty">尚無資料</div>'}</div></div>`;
@@ -424,6 +441,7 @@ document.addEventListener('click',e=>{
   if(a==='logout'){editMode=false;isAdmin=false;assets=false;PW='';render();return}
   if(a==='subtab'){subTab=b.dataset.s;openE='';openL='';return render()}
   if(a==='openl'){openL=openL===id?'':id;render();const p=document.getElementById('lpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
+  if((a==='addl'||a==='editl')&&b.dataset.k==='mq')return mqForm(a==='editl',id);
   if(a==='addl'||a==='editl'){const ed=a==='editl',key=b.dataset.k,cur=ed?find((S.other.loop||{})[key]||[],id):null,du=DUAL[key];
     const on={k:'on',t:'checks',l:'上架狀態',opts:[{id:'on',name:'已上架'}]};
     const ty=(k,l)=>({k,t:'radio',l,opts:[{id:'flower',name:'🌸 花'},{id:'outfit',name:'👗 服飾'},{id:'title',name:'🏅 稱號'}]});
