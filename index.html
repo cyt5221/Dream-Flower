@@ -375,15 +375,32 @@ const VSRC={rose:['織夢花','織夢商店','活動','其他'],gold:['商店','
 const vSrcIdx=x=>{const i=(VSRC[x.rar]||[]).indexOf(x.src);return i<0?99:i};
 const vColIdx=x=>{const i=VCOL.findIndex(c=>c[0]===x.rar);return i<0?99:i};
 const vaseSorted=()=>(S.other.vase||[]).map((x,i)=>({x,i})).sort((a,b)=>vColIdx(a.x)-vColIdx(b.x)||vSrcIdx(a.x)-vSrcIdx(b.x)||a.i-b.i).map(o=>o.x);
+function buildLookup(){
+  const m={},add=(n,i)=>{n=(n||'').trim();if(n&&i&&!(n in m))m[n]=i};
+  const F=S.flowers||{};
+  ['dream','comp','draw','extract','outfit'].forEach(k=>(F[k]||[]).forEach(x=>add(x.name,x.img)));
+  ((S.shops||{}).list||[]).forEach(s=>Object.values(s.items||{}).forEach(it=>add(it&&it.name,it&&it.img)));
+  (S.other.weekFlowers||[]).forEach(x=>add(x.name,x.img));
+  (S.other.events||[]).forEach(e=>(e.subs||[]).forEach(sb=>(sb.contents||[]).forEach(c=>add(c.name,c.img))));
+  const lp=S.other.loop||{};
+  Object.keys(lp).forEach(k=>{const v=lp[k];
+    if(k==='zhl')Object.values(v||{}).forEach(a=>(a||[]).forEach(x=>add(x.name,x.img)));
+    else(v||[]).forEach(x=>{add(x.name,x.img);add(x.name2,x.img2);(x.items||[]).forEach(it=>add(it.name,it.img))})});
+  (S.other.vase||[]).forEach(v=>{add(v.name,v.img);(v.needs||[]).forEach(n=>add(n.name,n.img))});
+  return m;
+}
+let LKc={};
+const needImg=n=>n.img||LKc[(n.name||'').trim()]||'';
 const vcn=x=>(VCOL.find(c=>c[0]===x.rar)||[,,'未分類'])[2];
 const vsn=x=>x.src==='其他'?(x.srcx||'其他'):(x.src||'');
 function renderVaseView(L){
   const cur=find(S.other.vase||[],openVs),groups=[];
   L.forEach(x=>{const gk=x.rar+'|'+x.src;let g=groups[groups.length-1];if(!g||g.k!==gk){g={k:gk,t:`${vcn(x)}・${esc(x.src||'未分類')}`,items:[]};groups.push(g)}g.items.push(x)});
-  const panel=cur?`<div class="card" id="vpanel" style="margin-top:10px"><b style="font-size:16px">${esc(cur.name)}</b><div class="lab" style="margin-top:6px">所需</div>${(cur.needs||[]).length?`<div class="grid" style="margin-top:6px">${cur.needs.map(n=>`<div class="item">${img(n.img)}<div class="n">${esc(n.name||'')}</div></div>`).join('')}</div>`:'<div class="empty">尚無所需資料</div>'}</div>`:'';
+  const panel=cur?`<div class="card" id="vpanel" style="margin-top:10px"><b style="font-size:16px">${esc(cur.name)}</b><div class="lab" style="margin-top:6px">所需</div>${(cur.needs||[]).length?`<div class="grid" style="margin-top:6px">${cur.needs.map(n=>`<div class="item">${img(needImg(n))}<div class="n">${esc(n.name||'')}</div></div>`).join('')}</div>`:'<div class="empty">尚無所需資料</div>'}</div>`:'';
   return '<div class="empty" style="padding-top:0">點選花瓶名稱，查看所需；點圖片可放大。</div>'+groups.map(g=>`<div class="vh">${g.t}</div><div class="grid">${g.items.map(x=>`<div class="item ${x.rar?'r-'+esc(x.rar):''} ${x.id===openVs?'sel':''}" data-a="openvs" data-id="${x.id}" style="cursor:pointer">${img(x.img)}<div class="n">${esc(x.name)}</div>${vsn(x)?`<div class="t">${esc(vsn(x))}</div>`:''}</div>`).join('')}</div>${g.items.some(x=>x.id===openVs)?panel:''}`).join('');
 }
 function renderVase(){
+  LKc=buildLookup();
   if(!adm()){const L=vaseSorted();return L.length?renderVaseView(L):'<div class="empty">尚無資料</div>'}
   let h=adm()?'<button class="btn p" data-a="addv">＋ 新增花瓶</button>':'',last='';
   const L=vaseSorted();
@@ -392,7 +409,7 @@ function renderVase(){
     if(gk!==last){h+=`<div class="vh">${cn}・${esc(x.src||'未分類')}</div>`;last=gk}
     const sn=x.src==='其他'?(x.srcx||'其他'):(x.src||'');
     const nd=x.needs||[];
-    h+=`<div class="vase"><div class="item ${x.rar?'r-'+esc(x.rar):''}">${img(x.img)}<div class="n">${esc(x.name)}</div>${sn?`<div class="t">${esc(sn)}</div>`:''}${adm()?`<div class="acts"><button class="btn" data-a="editv" data-id="${x.id}">編輯</button><button class="btn d" data-a="delv" data-id="${x.id}">刪除</button></div>`:''}</div>${nd.length?`<div class="needs"><div class="lab" style="margin-bottom:4px">所需</div><div class="grid">${nd.map(n=>`<div class="item">${img(n.img)}<div class="n">${esc(n.name||'')}</div></div>`).join('')}</div></div>`:''}</div>`;
+    h+=`<div class="vase"><div class="item ${x.rar?'r-'+esc(x.rar):''}">${img(x.img)}<div class="n">${esc(x.name)}</div>${sn?`<div class="t">${esc(sn)}</div>`:''}${adm()?`<div class="acts"><button class="btn" data-a="editv" data-id="${x.id}">編輯</button><button class="btn d" data-a="delv" data-id="${x.id}">刪除</button></div>`:''}</div>${nd.length?`<div class="needs"><div class="lab" style="margin-bottom:4px">所需</div><div class="grid">${nd.map(n=>`<div class="item">${img(needImg(n))}<div class="n">${esc(n.name||'')}</div></div>`).join('')}</div></div>`:''}</div>`;
   });
   return h||'<div class="empty">尚無資料</div>';
 }
@@ -405,14 +422,15 @@ function vaseEditor(vid){
   <label>圖片</label>${cur.img?img(cur.img):''}<input type="file" accept="image/*" id="v2">
   <label>底色</label><div class="rar" id="vcol">${VCOL.map(([k,c])=>`<span class="sw ${cur.rar===k?'sel':''}" data-r="${k}" style="background:${c}"></span>`).join('')}</div>
   <label>來源</label><div id="vsrc"></div><input type="text" id="v3" value="${esc(cur.srcx||'')}" placeholder="選「其他」時請填寫" style="margin-top:6px">
-  <label>所需（選填，預設 9 組，最少保留 3 組）</label><div id="vneeds"></div><button class="btn" id="addneed" type="button">＋ 新增所需</button>
+  <label>所需（選填，預設 9 組，最少保留 3 組；名稱與其他地方相同時會自動帶入圖片）</label><div id="vneeds"></div><button class="btn" id="addneed" type="button">＋ 新增所需</button>
   <div class="foot"><button class="btn" data-x>取消</button><button class="btn p" data-ok>儲存</button></div></div>`;
-  const rows=ov.querySelector('#vneeds');
+  const rows=ov.querySelector('#vneeds'),LK=buildLookup();
+  const updAuto=r=>{const nm=r.querySelector('.nn').value.trim(),own=r.dataset.img||r.querySelector('.nf').files[0],a=LK[nm];r.querySelector('.auto').innerHTML=(!own&&a)?img(a)+'<div style="font-size:12px;color:var(--ok)">自動帶入</div>':''};
   const refreshBtns=()=>{const n=rows.children.length;ov.querySelector('#addneed').style.display=n>=9?'none':'';[...rows.children].forEach(r=>r.querySelector('.nx').style.display=n>3?'':'none')};
   const mk=c=>{const d=document.createElement('div');d.className='crow';d.dataset.img=c.img||'';
     d.style.cssText='border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px';
-    d.innerHTML=`<input type="text" class="nn" placeholder="所需名稱" value="${esc(c.name||'')}">${c.img?img(c.img):''}<input type="file" accept="image/*" class="nf" style="margin-top:6px"> <button class="btn d nx" type="button">移除</button>`;
-    rows.appendChild(d);refreshBtns()};
+    d.innerHTML=`<input type="text" class="nn" placeholder="所需名稱" value="${esc(c.name||'')}">${c.img?img(c.img):''}<div class="auto" style="margin-top:6px"></div><input type="file" accept="image/*" class="nf" style="margin-top:6px"> <button class="btn d nx" type="button">移除</button>`;
+    rows.appendChild(d);updAuto(d);refreshBtns()};
   const nd=cur.needs||[];for(let i=0;i<Math.max(9,nd.length);i++)mk(nd[i]||{});
   const selCol=()=>{const c=ov.querySelector('#vcol .sw.sel');return c?c.dataset.r:''};
   const renderSrc=()=>{const col=selCol(),keep=(ov.querySelector('[name=vs]:checked')||{}).value||cur.src||'';
@@ -424,7 +442,8 @@ function vaseEditor(vid){
     if(t.classList.contains('nx')){t.closest('.crow').remove();refreshBtns()}
     if(t.id==='addneed'&&rows.children.length<9)mk({});
   });
-  ov.addEventListener('change',e=>{if(e.target.name==='vs')syncO()});
+  ov.addEventListener('change',e=>{if(e.target.name==='vs')syncO();if(e.target.classList.contains('nf'))updAuto(e.target.closest('.crow'))});
+  ov.addEventListener('input',e=>{if(e.target.classList.contains('nn'))updAuto(e.target.closest('.crow'))});
   document.body.appendChild(ov);
   ov.querySelector('[data-x]').onclick=()=>ov.remove();
   ov.querySelector('[data-ok]').onclick=async e=>{
