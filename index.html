@@ -276,14 +276,14 @@ function renderFlowersView(){
 function renderFlowers(){
   if(!adm())return renderFlowersView();
   const F=S.flowers;const add=(l,t)=>adm()?`<button class="btn p" data-a="add" data-l="${l}">＋ 新增${t}</button>`:'';
-  const sec=(l,t)=>`<h2>${t}</h2>${add(l,t)}<div class="grid" style="margin-top:10px">${F[l].map(x=>itemCard(x,l)).join('')||'<div class="empty">尚無資料</div>'}</div>`;
+  const sec=(l,t)=>`<h2>${t}</h2>${add(l,t)}${F[l].length?` <button class="btn" data-a="bedit" data-l="${l}">批次編輯</button>`:''}<div class="grid" style="margin-top:10px">${F[l].map(x=>itemCard(x,l)).join('')||'<div class="empty">尚無資料</div>'}</div>`;
   let h=sec('dream','織夢花');
   h+='<h2>伴生花</h2>';
   h+=F.dream.map(f=>{const cs=F.comp.filter(c=>c.parent===f.id);
-    return `<div class="card grp"><b>${esc(f.name)} 的伴生花（${cs.length}/5）</b><div class="grid">${cs.map(c=>itemCard(c,'comp')).join('')||'<div class="empty">尚無資料</div>'}</div>${adm()&&cs.length<5?`<div style="margin-top:8px"><button class="btn p" data-a="addc" data-id="${f.id}">＋ 新增伴生花</button></div>`:''}</div>`}).join('')||'<div class="empty">請先新增織夢花</div>';
+    return `<div class="card grp"><b>${esc(f.name)} 的伴生花（${cs.length}/5）</b><div class="grid">${cs.map(c=>itemCard(c,'comp')).join('')||'<div class="empty">尚無資料</div>'}</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${cs.length<5?`<button class="btn p" data-a="addc" data-id="${f.id}">＋ 新增伴生花</button>`:''}${cs.length?`<button class="btn" data-a="bedit" data-l="comp" data-id="${f.id}">批次編輯</button>`:''}</div></div>`}).join('')||'<div class="empty">請先新增織夢花</div>';
   h+='<h2>抽獎</h2><div class="note">每朵織夢花可新增最多 7 個抽獎內容。</div>';
   h+=F.dream.map(f=>{const ds=(F.draw||[]).filter(c=>c.parent===f.id);
-    return `<div class="card grp"><b>${esc(f.name)} 的抽獎（${ds.length}/7）</b><div class="grid">${ds.map(c=>itemCard(c,'draw')).join('')||'<div class="empty">尚無資料</div>'}</div>${adm()&&ds.length<7?`<div style="margin-top:8px"><button class="btn p" data-a="addc" data-l="draw" data-id="${f.id}">＋ 新增抽獎內容</button></div>`:''}</div>`}).join('')||'<div class="empty">請先新增織夢花</div>';
+    return `<div class="card grp"><b>${esc(f.name)} 的抽獎（${ds.length}/7）</b><div class="grid">${ds.map(c=>itemCard(c,'draw')).join('')||'<div class="empty">尚無資料</div>'}</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${ds.length<7?`<button class="btn p" data-a="addc" data-l="draw" data-id="${f.id}">＋ 新增抽獎內容</button>`:''}${ds.length?`<button class="btn" data-a="bedit" data-l="draw" data-id="${f.id}">批次編輯</button>`:''}</div></div>`}).join('')||'<div class="empty">請先新增織夢花</div>';
   const old=[...(F.extract||[]).map(x=>[x,'extract']),...(F.outfit||[]).map(x=>[x,'outfit'])];
   if(adm()&&old.length)h+=`<h2>舊資料（抽出花／服裝及裝飾）</h2><div class="note">這些是合併前的舊資料，不會顯示給訪客。請重新建立到上方的抽獎後，再刪除這裡的項目。</div><div class="grid">${old.map(([x,l])=>itemCard(x,l)).join('')}</div>`;
   return h;
@@ -465,35 +465,39 @@ function vaseEditor(vid){
   };
 }
 
-/* ---------- 織夢花頁：一次新增多筆 ---------- */
-function batchAdd(l,parent){
-  const CFG={dream:{t:'織夢花',max:20},comp:{t:'伴生花',max:5,rar:[['gold','#f2cf5b'],['purple','#c9a2e6'],['blue','#8fbdf0']]},draw:{t:'抽獎',max:7,rar:[['purple','#c9a2e6'],['rose','#f2a3c4'],['gold','#f2cf5b'],['blue','#8fbdf0']]}}[l];
-  const have=()=>l==='dream'?0:(S.flowers[l]||[]).filter(c=>c.parent===parent).length;
-  const room=CFG.max-have();
-  if(room<=0)return toast(`${CFG.t}已達上限（${CFG.max} 個）`);
+/* ---------- 織夢花頁：批次新增／批次編輯（一次儲存） ---------- */
+function batchAdd(l,parent,edit){
+  const CFG={dream:{t:'織夢花',max:200},comp:{t:'伴生花',max:5,rar:[['gold','#f2cf5b'],['purple','#c9a2e6'],['blue','#8fbdf0']]},draw:{t:'抽獎',max:7,rar:[['purple','#c9a2e6'],['rose','#f2a3c4'],['gold','#f2cf5b'],['blue','#8fbdf0']]}}[l];
+  const scope=()=>l==='dream'?(S.flowers.dream||[]):(S.flowers[l]||[]).filter(c=>c.parent===parent);
+  const have=scope().length,cap=edit?CFG.max:Math.min(20,CFG.max-have);
+  if(!edit&&CFG.max-have<=0)return toast(`${CFG.t}已達上限（${CFG.max} 個）`);
+  if(edit&&!have)return toast('尚無資料可編輯');
   const ov=document.createElement('div');ov.className='ov';
-  ov.innerHTML=`<div class="md" style="max-width:520px"><h3>新增${CFG.t}（可一次新增多筆）</h3>${l==='dream'?'':`<div class="hint" style="font-size:12px;color:var(--mu)">還可新增 ${room} 筆</div>`}<div id="brows" style="margin-top:8px"></div><button class="btn" id="baddrow" type="button">＋ 新增一列</button><div class="foot"><button class="btn" data-x>取消</button><button class="btn p" data-ok>全部儲存</button></div></div>`;
+  const hint=edit?'修改後按「全部儲存」一次存入。按「移除」會在儲存時刪除該項目；也可以在下方新增列。':(l==='dream'?'':`還可新增 ${CFG.max-have} 筆`);
+  ov.innerHTML=`<div class="md" style="max-width:520px"><h3>${edit?'批次編輯':'新增'}${CFG.t}${edit?'':'（可一次新增多筆）'}</h3><div class="hint" style="font-size:12px;color:var(--mu)">${hint}</div><div id="brows" style="margin-top:8px"></div><button class="btn" id="baddrow" type="button">＋ 新增一列</button><div class="foot"><button class="btn" data-x>取消</button><button class="btn p" data-ok>全部儲存</button></div></div>`;
   const rows=ov.querySelector('#brows');
-  const refresh=()=>{const n=rows.children.length;ov.querySelector('#baddrow').style.display=n>=room?'none':'';[...rows.children].forEach(r=>r.querySelector('.bx').style.display=n>1?'':'none')};
-  const mk=()=>{const d=document.createElement('div');d.className='crow';d.style.cssText='border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px';
-    d.innerHTML=`<input type="text" class="bn" placeholder="名稱"><input type="file" accept="image/*" class="bf" style="margin-top:6px">${CFG.rar?`<div class="rar" style="margin-top:8px">${CFG.rar.map(([k,c])=>`<span class="sw" data-r="${k}" style="background:${c}"></span>`).join('')}</div>`:''}<button class="btn d bx" type="button" style="margin-top:8px">移除</button>`;
+  const refresh=()=>{const n=rows.children.length;ov.querySelector('#baddrow').style.display=n>=cap?'none':'';[...rows.children].forEach(r=>r.querySelector('.bx').style.display=(edit||n>1)?'':'none')};
+  const mk=c=>{c=c||{};const d=document.createElement('div');d.className='crow';d.dataset.id=c.id||'';d.dataset.img=c.img||'';d.dataset.orig=c.img||'';d.style.cssText='border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px';
+    d.innerHTML=`<input type="text" class="bn" placeholder="名稱" value="${esc(c.name||'')}">${c.img?img(c.img):''}<input type="file" accept="image/*" class="bf" style="margin-top:6px">${CFG.rar?`<div class="rar" style="margin-top:8px">${CFG.rar.map(([k,cl])=>`<span class="sw ${c.rar===k?'sel':''}" data-r="${k}" style="background:${cl}"></span>`).join('')}</div>`:''}<button class="btn d bx" type="button" style="margin-top:8px">移除</button>`;
     rows.appendChild(d);refresh()};
-  for(let i=0;i<Math.min(3,room);i++)mk();
+  if(edit)scope().forEach(mk);else for(let i=0;i<Math.min(3,cap);i++)mk();
   ov.addEventListener('click',e=>{const t=e.target;
     if(t.classList.contains('sw')){const on=t.classList.contains('sel');t.parentNode.querySelectorAll('.sw').forEach(x=>x.classList.remove('sel'));if(!on)t.classList.add('sel')}
     if(t.classList.contains('bx')){t.closest('.crow').remove();refresh()}
-    if(t.id==='baddrow'&&rows.children.length<room)mk();
+    if(t.id==='baddrow'&&rows.children.length<cap){mk();rows.lastChild.scrollIntoView({block:'nearest'})}
   });
-  ov.addEventListener('change',e=>{if(e.target.classList.contains('bf')){const r=e.target.closest('.crow');delete r.dataset.done;delete r.dataset.img}});
+  ov.addEventListener('change',e=>{if(e.target.classList.contains('bf')){const r=e.target.closest('.crow');delete r.dataset.done;r.dataset.img=e.target.files[0]?'':r.dataset.orig}});
   document.body.appendChild(ov);
   ov.querySelector('[data-x]').onclick=()=>ov.remove();
   ov.querySelector('[data-ok]').onclick=async e=>{
     const btn=e.target,lock=v=>{ov.querySelectorAll('input,select,button').forEach(x=>x.disabled=v);if(!v)btn.textContent='全部儲存'};
     try{
-      const raw=[...rows.children].map((r,i)=>({r,i,name:r.querySelector('.bn').value.trim(),file:r.querySelector('.bf').files[0],rar:(r.querySelector('.sw.sel')||{dataset:{}}).dataset.r||''})).filter(x=>x.name||x.file||x.r.dataset.done);
-      if(!raw.length)throw new Error('請至少填寫一筆');
+      const raw=[...rows.children].map((r,i)=>({r,i,id:r.dataset.id,name:r.querySelector('.bn').value.trim(),file:r.querySelector('.bf').files[0],rar:(r.querySelector('.sw.sel')||{dataset:{}}).dataset.r||''})).filter(x=>x.id||x.name||x.file||x.r.dataset.done);
+      if(!edit&&!raw.length)throw new Error('請至少填寫一筆');
       const bad=raw.find(x=>!x.name);if(bad)throw new Error(`第 ${bad.i+1} 列缺少名稱`);
-      if(raw.length>CFG.max-have())throw new Error(`最多還能新增 ${CFG.max-have()} 筆`);
+      if(raw.length>CFG.max)throw new Error(`最多只能有 ${CFG.max} 筆`);
+      const keep=new Set(raw.filter(x=>x.id).map(x=>x.id)),gone=edit?scope().filter(x=>!keep.has(x.id)):[];
+      if(gone.length&&!confirm(`將刪除 ${gone.length} 筆資料${l==='dream'?'（織夢花會連同它的伴生花與抽獎一起刪除）':''}，確定要儲存嗎？`))return;
       lock(true);
       let n=0;
       for(const x of raw){
@@ -501,8 +505,12 @@ function batchAdd(l,parent){
         if(x.file&&!x.r.dataset.done){x.r.dataset.img=await uploadImg(x.file);x.r.dataset.done='1'}
       }
       btn.textContent='儲存中…';
-      const L=S.flowers[l]=S.flowers[l]||[];
-      raw.forEach(x=>{const o={id:uid(),name:x.name,img:x.r.dataset.img||''};if(CFG.rar)o.rar=x.rar;if(l!=='dream')o.parent=parent;L.push(o)});
+      const Fl=S.flowers,L=Fl[l]=Fl[l]||[];
+      gone.forEach(g=>{const i=L.findIndex(x=>x.id===g.id);if(i>=0)L.splice(i,1);if(l==='dream'){Fl.comp=(Fl.comp||[]).filter(c=>c.parent!==g.id);Fl.draw=(Fl.draw||[]).filter(c=>c.parent!==g.id)}});
+      raw.forEach(x=>{
+        if(x.id){const t=find(L,x.id);if(t){t.name=x.name;t.img=x.r.dataset.img||'';if(CFG.rar)t.rar=x.rar}}
+        else{const o={id:uid(),name:x.name,img:x.r.dataset.img||''};if(CFG.rar)o.rar=x.rar;if(l!=='dream')o.parent=parent;L.push(o)}
+      });
       await save('flowers');ov.remove();render();
     }catch(err){toast('失敗：'+(err.message||err));lock(false)}
   };
@@ -633,6 +641,7 @@ document.addEventListener('click',e=>{
   if(a==='nm'){cur.setMonth(cur.getMonth()+1);return render()}
   if(a==='today'){cur=new Date();cur.setDate(1);return render()}
   if(a==='wedit')return weekEditor(b.dataset.k);
+  if(a==='bedit')return batchAdd(l||'comp',l==='dream'?'':id,true);
   if((a==='add'&&l==='dream')||a==='addc')return batchAdd(a==='add'?'dream':(l||'comp'),a==='add'?'':id);
   if(a==='add'||a==='addc'){
     const ll=a==='addc'?(l||'comp'):l;
