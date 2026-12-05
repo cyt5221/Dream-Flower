@@ -465,6 +465,49 @@ function vaseEditor(vid){
   };
 }
 
+/* ---------- 織夢花頁：一次新增多筆 ---------- */
+function batchAdd(l,parent){
+  const CFG={dream:{t:'織夢花',max:20},comp:{t:'伴生花',max:5,rar:[['gold','#f2cf5b'],['purple','#c9a2e6'],['blue','#8fbdf0']]},draw:{t:'抽獎',max:7,rar:[['purple','#c9a2e6'],['rose','#f2a3c4'],['gold','#f2cf5b'],['blue','#8fbdf0']]}}[l];
+  const have=()=>l==='dream'?0:(S.flowers[l]||[]).filter(c=>c.parent===parent).length;
+  const room=CFG.max-have();
+  if(room<=0)return toast(`${CFG.t}已達上限（${CFG.max} 個）`);
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="md" style="max-width:520px"><h3>新增${CFG.t}（可一次新增多筆）</h3>${l==='dream'?'':`<div class="hint" style="font-size:12px;color:var(--mu)">還可新增 ${room} 筆</div>`}<div id="brows" style="margin-top:8px"></div><button class="btn" id="baddrow" type="button">＋ 新增一列</button><div class="foot"><button class="btn" data-x>取消</button><button class="btn p" data-ok>全部儲存</button></div></div>`;
+  const rows=ov.querySelector('#brows');
+  const refresh=()=>{const n=rows.children.length;ov.querySelector('#baddrow').style.display=n>=room?'none':'';[...rows.children].forEach(r=>r.querySelector('.bx').style.display=n>1?'':'none')};
+  const mk=()=>{const d=document.createElement('div');d.className='crow';d.style.cssText='border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px';
+    d.innerHTML=`<input type="text" class="bn" placeholder="名稱"><input type="file" accept="image/*" class="bf" style="margin-top:6px">${CFG.rar?`<div class="rar" style="margin-top:8px">${CFG.rar.map(([k,c])=>`<span class="sw" data-r="${k}" style="background:${c}"></span>`).join('')}</div>`:''}<button class="btn d bx" type="button" style="margin-top:8px">移除</button>`;
+    rows.appendChild(d);refresh()};
+  for(let i=0;i<Math.min(3,room);i++)mk();
+  ov.addEventListener('click',e=>{const t=e.target;
+    if(t.classList.contains('sw')){const on=t.classList.contains('sel');t.parentNode.querySelectorAll('.sw').forEach(x=>x.classList.remove('sel'));if(!on)t.classList.add('sel')}
+    if(t.classList.contains('bx')){t.closest('.crow').remove();refresh()}
+    if(t.id==='baddrow'&&rows.children.length<room)mk();
+  });
+  ov.addEventListener('change',e=>{if(e.target.classList.contains('bf')){const r=e.target.closest('.crow');delete r.dataset.done;delete r.dataset.img}});
+  document.body.appendChild(ov);
+  ov.querySelector('[data-x]').onclick=()=>ov.remove();
+  ov.querySelector('[data-ok]').onclick=async e=>{
+    const btn=e.target,lock=v=>{ov.querySelectorAll('input,select,button').forEach(x=>x.disabled=v);if(!v)btn.textContent='全部儲存'};
+    try{
+      const raw=[...rows.children].map((r,i)=>({r,i,name:r.querySelector('.bn').value.trim(),file:r.querySelector('.bf').files[0],rar:(r.querySelector('.sw.sel')||{dataset:{}}).dataset.r||''})).filter(x=>x.name||x.file||x.r.dataset.done);
+      if(!raw.length)throw new Error('請至少填寫一筆');
+      const bad=raw.find(x=>!x.name);if(bad)throw new Error(`第 ${bad.i+1} 列缺少名稱`);
+      if(raw.length>CFG.max-have())throw new Error(`最多還能新增 ${CFG.max-have()} 筆`);
+      lock(true);
+      let n=0;
+      for(const x of raw){
+        btn.textContent=`儲存中 ${++n}/${raw.length}…`;
+        if(x.file&&!x.r.dataset.done){x.r.dataset.img=await uploadImg(x.file);x.r.dataset.done='1'}
+      }
+      btn.textContent='儲存中…';
+      const L=S.flowers[l]=S.flowers[l]||[];
+      raw.forEach(x=>{const o={id:uid(),name:x.name,img:x.r.dataset.img||''};if(CFG.rar)o.rar=x.rar;if(l!=='dream')o.parent=parent;L.push(o)});
+      await save('flowers');ov.remove();render();
+    }catch(err){toast('失敗：'+(err.message||err));lock(false)}
+  };
+}
+
 function renderEvents(){
   if(subTab==='loop')return renderLoop();
   const all=(S.other.events||[]).filter(e=>(e.cat||'big')===subTab),evs=[...all].sort(byDesc(evKey)),cur=find(all,openE);
@@ -590,6 +633,7 @@ document.addEventListener('click',e=>{
   if(a==='nm'){cur.setMonth(cur.getMonth()+1);return render()}
   if(a==='today'){cur=new Date();cur.setDate(1);return render()}
   if(a==='wedit')return weekEditor(b.dataset.k);
+  if((a==='add'&&l==='dream')||a==='addc')return batchAdd(a==='add'?'dream':(l||'comp'),a==='add'?'':id);
   if(a==='add'||a==='addc'){
     const ll=a==='addc'?(l||'comp'):l;
     return form({title:'新增'+LISTS[ll][1],fields:itemFields(ll),onSave:async v=>{
