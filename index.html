@@ -320,8 +320,8 @@ const evCover=e=>{for(const s of [...(e.subs||[])].sort(byDesc(subKey)))for(cons
 const tags=x=>[x.src?(x.src==='其他'?(x.srcx||'其他'):x.src):'',x.fm?(x.fm==='其他'?(x.fmx||'其他'):x.fm):'',x.fo?(x.fo==='其他'?(x.fx||'其他'):x.fo):'',...(x.cats||[])].filter(Boolean);
 const subCard=(e,x)=>`<div class="card" style="background:var(--bg)"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:8px"><b>${subTime(x)}</b><div class="chips">${tags(x).map(t=>`<span>${esc(t)}</span>`).join('')}</div></div><div class="grid" style="margin-top:8px">${(x.contents||[]).map(c=>`<div class="item ${c.rar?'r-'+esc(c.rar):''}">${img(c.img)}<div class="n">${esc(c.name)}</div></div>`).join('')||'<div class="empty">尚無內容</div>'}</div>${adm()?`<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-a="editsub" data-e="${e.id}" data-id="${x.id}">編輯</button><button class="btn d" data-a="delsub" data-e="${e.id}" data-id="${x.id}">刪除</button></div>`:''}</div>`;
 const LOOPS=[['hp','好評花店'],['fj','致富經'],['dx','調香小屋'],['sf','順風速遞'],['zh','簪花圍'],['jm','姐妹購'],['mq','氈個毛球'],['zhl','走花路']];
-const DUAL={zh:['💰','📅'],jm:['','']};
-const TE={flower:'🌸',outfit:'👗',title:'🏅'};
+const DUAL={zh:['💰','✍️'],jm:['','']};
+const TE={flower:'🌸',outfit:'👗',title:'🏅',frame:'🖼️'};
 const subnavHtml=()=>`<div class="subnav">${[['big','大型活動'],['loop','循環活動']].map(([k,t])=>`<button class="${k===subTab?'on':''}" data-a="subtab" data-s="${k}">${t}</button>`).join('')}</div>`;
 const TK=c=>`<svg viewBox="0 0 48 32" width="36" height="24" style="vertical-align:middle"><path d="M4 3h40a2 2 0 0 1 2 2v7a4 4 0 0 0 0 8v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7a4 4 0 0 0 0-8V5a2 2 0 0 1 2-2z" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.6"/><path d="M33 6v20" stroke="${c[1]}" stroke-width="1.6" stroke-dasharray="2.5 2.5"/></svg>`;
 const ZHL=[['s','特等船票',['#f2cf5b','#b98a12'],[['rose','#f2a3c4'],['gold','#f2cf5b']]],['n','普通船票',['#eef0f5','#9aa1b0'],[['purple','#c9a2e6'],['blue','#8fbdf0']]]];
@@ -336,6 +336,49 @@ function zhlForm(ed,id,g){
     if(ed)Object.assign(find(L,id),o);else L.push({id:uid(),...o});
     await save('other');render();
   }});
+}
+function jmEditor(id){
+  const c0=id?find((S.other.loop||{}).jm||[],id):null;
+  const cur=c0?(c0.items1?c0:{t1:['flower','outfit'].includes(c0.t1)?c0.t1:'flower',items1:[{name:c0.name,img:c0.img}],t2:c0.t2==='frame'?'frame':'title',item2:{name:c0.name2,img:c0.img2},on:c0.on,ds:c0.ds,de:c0.de}):{items1:[],on:false};
+  const ds='width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:14px';
+  const row=(k,lab,it)=>{it=it||{};return `<div class="jr" data-k="${k}" data-img="${esc(it.img||'')}" data-orig="${esc(it.img||'')}" style="border:1px solid var(--bd);border-radius:10px;padding:8px;margin-top:8px"><div style="font-size:12px;color:var(--mu)">${lab}</div><input type="text" class="jn" placeholder="名稱" value="${esc(it.name||'')}">${it.img?img(it.img):''}<input type="file" accept="image/*" class="jf" style="margin-top:6px"></div>`};
+  const rad=(n,o,v)=>o.map(([k,t])=>`<label class="ck"><input type="radio" name="${n}" value="${k}" ${v===k?'checked':''}>${t}</label>`).join('');
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="md" style="max-width:520px"><h3>${id?'編輯':'新增'}項目</h3>
+  <label>第一組類型</label>${rad('jt1',[['flower','🌸 花'],['outfit','👗 服裝']],cur.t1)}
+  <div id="jA">${row('a1','名稱／圖片 ①',cur.items1[0])}${row('a2','名稱／圖片 ②（服裝需填兩組）',cur.items1[1])}</div>
+  <label>第二組類型</label>${rad('jt2',[['title','🏅 稱號'],['frame','🖼️ 頭像框']],cur.t2)}
+  <div id="jB">${row('b','名稱／圖片',cur.item2)}</div>
+  <label>上架狀態</label><label class="ck"><input type="checkbox" id="jon" ${cur.on?'checked':''}>已上架</label>
+  <label>上架日期區間（勾選已上架後填寫）</label><div style="display:flex;gap:6px;align-items:center"><input type="date" id="jds" value="${esc(cur.ds||'')}" style="${ds}"><span>–</span><input type="date" id="jde" value="${esc(cur.de||'')}" style="${ds}"></div>
+  <div class="foot"><button class="btn" data-x>取消</button><button class="btn p" data-ok>儲存</button></div></div>`;
+  const q=k=>ov.querySelector(`[data-k=${k}]`),pick=n=>(ov.querySelector(`[name=${n}]:checked`)||{}).value||'';
+  const sync=()=>{const t1=pick('jt1'),t2=pick('jt2');q('a1').style.display=t1?'':'none';q('a2').style.display=t1==='outfit'?'':'none';ov.querySelector('#jB').style.display=t2?'':'none';const on=ov.querySelector('#jon').checked;ov.querySelector('#jds').disabled=ov.querySelector('#jde').disabled=!on};
+  ov.addEventListener('change',e=>{const t=e.target;
+    if(t.classList.contains('jf')){const r=t.closest('.jr');delete r.dataset.done;r.dataset.img=t.files[0]?'':r.dataset.orig}
+    if(t.name==='jt1'||t.name==='jt2'||t.id==='jon')sync();
+  });
+  document.body.appendChild(ov);sync();
+  ov.querySelector('[data-x]').onclick=()=>ov.remove();
+  ov.querySelector('[data-ok]').onclick=async e=>{
+    const btn=e.target,lock=v=>{ov.querySelectorAll('input,select,button').forEach(x=>x.disabled=v);if(!v){sync();btn.textContent='儲存'}};
+    try{
+      const t1=pick('jt1'),t2=pick('jt2');
+      if(!t1)throw new Error('請選擇第一組類型（花／服裝）');if(!t2)throw new Error('請選擇第二組類型（稱號／頭像框）');
+      const rs=[q('a1'),...(t1==='outfit'?[q('a2')]:[]),q('b')];
+      if(rs.some(r=>!r.querySelector('.jn').value.trim()))throw new Error(t1==='outfit'?'服裝需填兩組名稱，且第二組也要填名稱':'請填寫每一組的名稱');
+      const on=ov.querySelector('#jon').checked,d1=ov.querySelector('#jds').value,d2=ov.querySelector('#jde').value;
+      if(on&&!d1)throw new Error('請選擇上架開始日期');if(on&&d2&&d2<d1)throw new Error('結束日期不可早於開始日期');
+      lock(true);let n=0;
+      for(const r of rs){btn.textContent=`儲存中 ${++n}/${rs.length}…`;const f=r.querySelector('.jf').files[0];if(f&&!r.dataset.done){r.dataset.img=await uploadImg(f);r.dataset.done='1'}}
+      btn.textContent='儲存中…';
+      const it=r=>({name:r.querySelector('.jn').value.trim(),img:r.dataset.img||''});
+      const o={t1,items1:t1==='outfit'?[it(rs[0]),it(rs[1])]:[it(rs[0])],t2,item2:it(rs[rs.length-1]),on,ds:on?d1:'',de:on?d2:''};
+      S.other.loop=S.other.loop||{};const L=S.other.loop.jm=S.other.loop.jm||[];
+      if(id){const t=find(L,id);if(!t)throw new Error('找不到此項目');['name','img','name2','img2'].forEach(k=>delete t[k]);Object.assign(t,o)}else L.push({id:uid(),...o});
+      await save('other');ov.remove();render();
+    }catch(err){toast('失敗：'+(err.message||err));lock(false)}
+  };
 }
 function mqForm(ed,id){
   const cur=ed?find((S.other.loop||{}).mq||[],id):null;
@@ -357,13 +400,15 @@ function renderLoop(){
   const LD=S.other.loop||{},cur=LOOPS.find(x=>x[0]===openL);
   let h=subnavHtml()+`<div class="grid ev">${LOOPS.map(([k,t])=>`<div class="item ${k===openL?'sel':''}" data-a="openl" data-id="${k}" style="cursor:pointer;padding:16px 8px"><div class="n" style="font-size:15px;font-weight:600">${t}</div></div>`).join('')}</div>`;
   if(cur&&cur[0]==='zhl'){const Z=LD.zhl||{};
-    h+=`<div class="card" id="lpanel" style="margin-top:14px"><b style="font-size:17px">走花路</b>${ZHL.map(([g,t,ic])=>`<div style="margin-top:14px"><div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px">${TK(ic)}<span>${t}</span></div>${adm()?`<div style="margin:8px 0"><button class="btn p" data-a="addl" data-k="zhl" data-g="${g}">＋ 新增項目</button></div>`:''}<div class="grid" style="margin-top:8px">${(Z[g]||[]).map(x=>`<div class="item ${x.rar?'r-'+esc(x.rar):''}">${img(x.img)}<div class="n">${esc(x.name)}</div>${ZT[x.type]?`<div class="t">${ZT[x.type]}</div>`:''}${x.score!==undefined&&x.score!==''?`<span class="sc">${esc(x.score)}分</span>`:''}${adm()?`<div class="acts"><button class="btn" data-a="editl" data-k="zhl" data-g="${g}" data-id="${x.id}">編輯</button><button class="btn d" data-a="dell" data-k="zhl" data-g="${g}" data-id="${x.id}">刪除</button></div>`:''}</div>`).join('')||'<div class="empty">尚無資料</div>'}</div></div>`).join('')}</div>`;
+    h+=`<div class="card" id="lpanel" style="margin-top:14px"><b style="font-size:17px">走花路</b>${ZHL.map(([g,t,ic])=>`<div style="margin-top:14px"><div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px">${TK(ic)}<span>${t}</span></div>${adm()?`<div style="margin:8px 0"><button class="btn p" data-a="addl" data-k="zhl" data-g="${g}">＋ 新增項目</button></div>`:''}<div class="grid" style="margin-top:8px">${(Z[g]||[]).map(x=>`<div class="item ${x.rar?'r-'+esc(x.rar):''}">${img(x.img)}<div class="n">${esc(x.name)}</div>${x.score!==undefined&&x.score!==''?`<span class="sc">${esc(x.score)}分</span>`:''}${adm()?`<div class="acts"><button class="btn" data-a="editl" data-k="zhl" data-g="${g}" data-id="${x.id}">編輯</button><button class="btn d" data-a="dell" data-k="zhl" data-g="${g}" data-id="${x.id}">刪除</button></div>`:''}</div>`).join('')||'<div class="empty">尚無資料</div>'}</div></div>`).join('')}</div>`;
   } else if(cur){const k=cur[0],L=LD[k]||[],du=DUAL[k];
-    const nm=(t,bd,on,te)=>`<div class="n ${on?'':'off'}">${on&&k!=='jm'?'<span style="color:var(--ok)">✔</span> ':''}${TE[te]?TE[te]+' ':''}${esc(t)}${bd?' '+bd:''}</div>`;
+    const nm=(t,bd,on,te)=>`<div class="n ${on?'':'off'}">${on&&k!=='jm'&&k!=='zh'?'<span style="color:var(--ok)">✔</span> ':''}${(TE[te]||te)?(TE[te]||te)+' ':''}${esc(t)}${bd?' '+bd:''}</div>`;
     const acts=x=>adm()?`<div class="acts"><button class="btn" data-a="editl" data-k="${k}" data-id="${x.id}">編輯</button><button class="btn d" data-a="dell" data-k="${k}" data-id="${x.id}">刪除</button></div>`:'';
     const mqCard=x=>{const it=x.items||[],t=it[0]&&it[0].name||'';return `<div class="item" style="grid-column:1/-1;text-align:left"><div class="n ${x.on?'':'off'}" style="font-size:15px;font-weight:600;margin-bottom:6px">${x.on?'<span style="color:var(--ok)">✔</span> ':''}${esc(t)}${x.on&&x.ds?`<span style="font-size:11px;font-weight:400;margin-left:8px;color:var(--mu)">${esc(rngTxt(x.ds,x.de))}</span>`:''}</div><div class="grid mq" style="gap:6px">${['gold','purple','blue','gold'].map((c,i)=>`<div class="item r-${c}">${img(it[i]&&it[i].img)}<div class="n">${esc((it[i]&&it[i].name)||'')}</div></div>`).join('')}</div>${acts(x)}</div>`};
-    const card=x=>k==='mq'?mqCard(x):du&&(x.name2||x.img2)
-      ?`<div class="item" style="grid-column:span 2"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>${img(x.img)}${nm(x.name,du[0],x.on,x.t1)}</div><div>${img(x.img2)}${nm(x.name2,du[1],x.on,x.t2)}</div></div>${k==='jm'&&x.on&&x.ds?`<div class="t" style="margin-top:4px">${esc(rngTxt(x.ds,x.de))}</div>`:''}${acts(x)}</div>`
+    const jmCard=x=>{const its=[...(x.items1||[]).map(it=>({...it,e:TE[x.t1]})),...(x.item2?[{...x.item2,e:TE[x.t2]}]:[])];
+      return `<div class="item" style="grid-column:1/-1"><div style="display:grid;grid-template-columns:repeat(${its.length},minmax(0,1fr));gap:8px;max-width:${its.length*150}px;margin:0 auto">${its.map(it=>`<div>${img(it.img)}${nm(it.name,'',x.on,it.e)}</div>`).join('')}</div>${x.on&&x.ds?`<div class="t" style="margin-top:4px">${esc(rngTxt(x.ds,x.de))}</div>`:''}${acts(x)}</div>`};
+    const card=x=>k==='mq'?mqCard(x):k==='jm'&&x.items1?jmCard(x):du&&(x.name2||x.img2)
+      ?`<div class="item" style="grid-column:span 2"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>${img(x.img)}${nm(x.name,'',x.on,k==='zh'?du[0]:x.t1)}</div><div>${img(x.img2)}${nm(x.name2,'',x.on,k==='zh'?du[1]:x.t2)}</div></div>${k==='jm'&&x.on&&x.ds?`<div class="t" style="margin-top:4px">${esc(rngTxt(x.ds,x.de))}</div>`:''}${acts(x)}</div>`
       :`<div class="item">${img(x.img)}${nm(x.name,'',x.on)}${acts(x)}</div>`;
     h+=`<div class="card" id="lpanel" style="margin-top:14px"><b style="font-size:17px">${cur[1]}</b>${adm()?`<div style="margin:10px 0"><button class="btn p" data-a="addl" data-k="${k}">＋ 新增項目</button></div>`:'<div style="height:10px"></div>'}<div class="grid">${L.map(card).join('')||'<div class="empty">尚無資料</div>'}</div></div>`;
   }
@@ -619,6 +664,7 @@ document.addEventListener('click',e=>{
   if(a==='delv'){if(!confirmDel('確定刪除此花瓶？'))return;S.other.vase=(S.other.vase||[]).filter(x=>x.id!==id);save('other').catch(()=>{}).finally(render);return}
   if(a==='subtab'){subTab=b.dataset.s;openE='';openL='';return render()}
   if(a==='openl'){openL=openL===id?'':id;render();const p=document.getElementById('lpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
+  if((a==='addl'||a==='editl')&&b.dataset.k==='jm')return jmEditor(a==='editl'?id:'');
   if((a==='addl'||a==='editl')&&b.dataset.k==='mq')return mqForm(a==='editl',id);
   if((a==='addl'||a==='editl')&&b.dataset.k==='zhl')return zhlForm(a==='editl',id,b.dataset.g);
   if(a==='addl'||a==='editl'){const ed=a==='editl',key=b.dataset.k,cur=ed?find((S.other.loop||{})[key]||[],id):null,du=DUAL[key];
