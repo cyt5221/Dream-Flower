@@ -424,7 +424,7 @@ const VSRC={rose:['織夢花','織夢商店','活動','其他'],gold:['商店','
 const vSrcIdx=x=>{const i=(VSRC[x.rar]||[]).indexOf(x.src);return i<0?99:i};
 const vColIdx=x=>{const i=VCOL.findIndex(c=>c[0]===x.rar);return i<0?99:i};
 const vaseSorted=()=>(S.other.vase||[]).map((x,i)=>({x,i})).sort((a,b)=>vColIdx(a.x)-vColIdx(b.x)||vSrcIdx(a.x)-vSrcIdx(b.x)||a.i-b.i).map(o=>o.x);
-const OF=[['zb','直播'],['td','特典'],['hs','黑市'],['gw','其他']];
+const OF=[['zb','直播'],['sp','商店'],['td','特典'],['hs','黑市'],['gw','其他']];
 const OFC=[['gold','#f2cf5b'],['purple','#c9a2e6'],['blue','#8fbdf0']];
 function buildLookup(){
   const m={},add=(n,i,src,rar)=>{n=(n||'').trim();if(n&&i&&!(n in m))m[n]={img:i,src:src||'',rar:rar||''}};
@@ -535,7 +535,7 @@ function vaseEditor(vid){
   <label>圖片</label>${cur.img?img(cur.img):''}<input type="file" accept="image/*" id="v2">
   <label>底色</label><div class="rar" id="vcol">${VCOL.map(([k,c])=>`<span class="sw ${cur.rar===k?'sel':''}" data-r="${k}" style="background:${c}"></span>`).join('')}</div>
   <label>來源</label><div id="vsrc"></div><input type="text" id="v3" value="${esc(cur.srcx||'')}" placeholder="選「其他」時請填寫" style="margin-top:6px">
-  <datalist id="srcs">${['織夢花','伴生花','抽獎','織夢商店','週花','活動','好評花店','致富經','調香小屋','順風速遞','簪花圍','姐妹購','氈個毛球','走花路','花瓶','直播','特典','黑市','其他'].map(x=>`<option value="${x}">`).join('')}</datalist>
+  <datalist id="srcs">${['織夢花','伴生花','抽獎','織夢商店','週花','活動','好評花店','致富經','調香小屋','順風速遞','簪花圍','姐妹購','氈個毛球','走花路','花瓶','直播','商店','特典','黑市','其他'].map(x=>`<option value="${x}">`).join('')}</datalist>
   <label>所需（選填，預設 9 組，最少保留 3 組；名稱與其他地方相同時會自動帶入圖片、來源與底色）</label><div id="vneeds"></div><button class="btn" id="addneed" type="button">＋ 新增所需</button>
   <div class="foot"><button class="btn" data-x>取消</button><button class="btn p" data-ok>儲存</button></div></div>`;
   const rows=ov.querySelector('#vneeds'),LK=buildLookup();
@@ -642,8 +642,8 @@ function renderOf(){
     const L=D[k]||[];
     const inner=(adm()?`<button class="btn p" data-a="batchof" data-k="${k}">＋ 批次新增</button>`:'')+`<div style="margin-top:10px">${COLS.map(([c,cn,hex])=>{
       const items=L.filter(x=>(x.rar||'')===c);
-      if(!c&&!items.length)return '';
-      return dt(`of:${k}:${c||'none'}`,`${dot(hex)}${cn}（${items.length}）`,`<div class="grid">${items.map(x=>`<div class="item ${x.rar?'r-'+esc(x.rar):''}">${img(ofImg(x,k))}<div class="n">${esc(x.name)}</div>${adm()?`<div class="acts"><button class="btn" data-a="editof" data-k="${k}" data-id="${x.id}">編輯</button><button class="btn d" data-a="delof" data-k="${k}" data-id="${x.id}">刪除</button></div>`:''}</div>`).join('')||'<div class="empty">尚無資料</div>'}</div>`,2)}).join('')}</div>`;
+      if(!items.length&&(!adm()||!c))return '';
+      return dt(`of:${k}:${c||'none'}`,`${dot(hex)}${cn}（${items.length}）`,`<div class="grid">${items.map(x=>`<div class="item ${x.rar?'r-'+esc(x.rar):''}">${img(ofImg(x,k))}<div class="n">${esc(x.name)}</div>${adm()?`<div class="acts"><button class="btn" data-a="editof" data-k="${k}" data-id="${x.id}">編輯</button><button class="btn d" data-a="delof" data-k="${k}" data-id="${x.id}">刪除</button></div>`:''}</div>`).join('')||'<div class="empty">尚無資料</div>'}</div>`,2)}).join('')||'<div class="empty">尚無資料</div>'}</div>`;
     return dt('of:'+k,`${t}（${L.length}）`,inner,1);
   }).join('');
 }
