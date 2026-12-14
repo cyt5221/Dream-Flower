@@ -119,6 +119,10 @@ img[data-z]{cursor:zoom-in}
 .needs .grid{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
 .needs .item{padding:3px}.needs .n{font-size:11px}.needs .t{font-size:10px}
 .vh{font-size:13px;font-weight:700;color:var(--ac);margin:16px 0 6px}
+.dbody{margin-top:10px}
+details.lv1>summary{font-weight:700;font-size:15px}
+details.lv2{background:var(--bg)}
+details.lv2>summary{font-weight:600}
 .note{background:var(--ac2);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:12px}
 </style>
 </head>
@@ -424,7 +428,8 @@ const OF=[['zb','直播'],['td','特典'],['hs','黑市'],['gw','其他']];
 const OFC=[['gold','#f2cf5b'],['purple','#c9a2e6'],['blue','#8fbdf0']];
 function buildLookup(){
   const m={},add=(n,i,src,rar)=>{n=(n||'').trim();if(n&&i&&!(n in m))m[n]={img:i,src:src||'',rar:rar||''}};
-  const F=S.flowers||{};
+  const F=S.flowers||{},zb=(S.other.of||{}).zb||[];
+  zb.forEach(x=>add(x.name,x.img,'直播',x.rar));
   (F.dream||[]).forEach(x=>add(x.name,x.img,'織夢花','rose'));
   (F.comp||[]).forEach(x=>add(x.name,x.img,'伴生花',x.rar));
   (F.draw||[]).forEach(x=>add(x.name,x.img,'抽獎',x.rar));
@@ -433,7 +438,7 @@ function buildLookup(){
   ((S.shops||{}).list||[]).forEach(sh=>Object.entries(sh.items||{}).forEach(([k,it])=>add(it&&it.name,it&&it.img,'織夢商店',SC[k])));
   (S.other.weekFlowers||[]).forEach(x=>add(x.name,x.img,'週花',x.rar));
   (S.other.events||[]).forEach(e=>(e.subs||[]).forEach(sb=>(sb.contents||[]).forEach(c=>add(c.name,c.img,'活動',c.rar))));
-  const of=S.other.of||{};OF.forEach(([k,t])=>(of[k]||[]).forEach(x=>add(x.name,x.img,t,x.rar)));
+  const of=S.other.of||{};OF.forEach(([k,t])=>{if(k!=='zb')(of[k]||[]).forEach(x=>add(x.name,x.img,t,x.rar))});
   const lp=S.other.loop||{},LN=Object.fromEntries(LOOPS);
   Object.keys(lp).forEach(k=>{const v=lp[k],t=LN[k]||'循環活動';
     if(k==='zhl')Object.values(v||{}).forEach(a=>(a||[]).forEach(x=>add(x.name,x.img,t,x.rar)));
@@ -443,32 +448,39 @@ function buildLookup(){
       (x.items||[]).forEach((it,i)=>add(it.name,it.img,t,['gold','purple','blue','gold'][i]));
     })});
   (S.other.vase||[]).forEach(v=>{add(v.name,v.img,'花瓶',v.rar);(v.needs||[]).forEach(n=>add(n.name,n.img,n.src||'花瓶所需',n.rar))});
+  zb.forEach(x=>{const h=m[(x.name||'').trim()];if(h&&h.src==='伴生花'){h.src='直播';if(x.rar)h.rar=x.rar}});
   return m;
 }
 let LKc={};
+const OPEN=new Set();
+const dt=(key,sum,inner,lv)=>`<details data-k="${esc(key)}" class="lv${lv}" ${OPEN.has(key)?'open':''}><summary>${sum}</summary><div class="dbody">${inner}</div></details>`;
+const dot=h=>`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${h};margin-right:6px;vertical-align:middle;box-shadow:0 0 0 1px var(--bd)"></span>`;
+document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){if(e.target.open)OPEN.add(k);else OPEN.delete(k)}},true);
 const needMeta=n=>{const h=!n.img&&LKc[(n.name||'').trim()];return {img:n.img||(h&&h.img)||'',src:n.src||(h&&h.src)||'',rar:n.rar||(h&&h.rar)||''}};
 const needCard=n=>{const m=needMeta(n);return `<div class="item ${m.rar?'r-'+esc(m.rar):''}">${img(m.img)}<div class="n">${esc(n.name||'')}</div>${m.src?`<div class="t">${esc(m.src)}</div>`:''}</div>`};
 const vcn=x=>(VCOL.find(c=>c[0]===x.rar)||[,,'未分類'])[2];
 const vsn=x=>x.src==='其他'?(x.srcx||'其他'):(x.src||'');
-function renderVaseView(L){
-  const cur=find(S.other.vase||[],openVs),groups=[];
-  L.forEach(x=>{const gk=x.rar+'|'+x.src;let g=groups[groups.length-1];if(!g||g.k!==gk){g={k:gk,t:`${vcn(x)}・${esc(x.src||'未分類')}`,items:[]};groups.push(g)}g.items.push(x)});
-  const panel=cur?`<div class="card" id="vpanel" style="margin-top:10px"><b style="font-size:16px">${esc(cur.name)}</b><div class="lab" style="margin-top:6px">所需</div>${(cur.needs||[]).length?`<div class="grid" style="margin-top:6px">${cur.needs.map(n=>`${needCard(n)}`).join('')}</div>`:'<div class="empty">尚無所需資料</div>'}</div>`:'';
-  return '<div class="empty" style="padding-top:0">點選花瓶名稱，查看所需；點圖片可放大。</div>'+groups.map(g=>`<div class="vh">${g.t}</div><div class="grid">${g.items.map(x=>`<div class="item ${x.rar?'r-'+esc(x.rar):''} ${x.id===openVs?'sel':''}" data-a="openvs" data-id="${x.id}" style="cursor:pointer">${img(x.img)}<div class="n">${esc(x.name)}</div>${vsn(x)?`<div class="t">${esc(vsn(x))}</div>`:''}</div>`).join('')}</div>${g.items.some(x=>x.id===openVs)?panel:''}`).join('');
+function vaseRow(x){
+  const sn=vsn(x),nd=x.needs||[];
+  return `<div class="vase"><div class="item ${x.rar?'r-'+esc(x.rar):''}">${img(x.img)}<div class="n">${esc(x.name)}</div>${sn?`<div class="t">${esc(sn)}</div>`:''}<div class="acts"><button class="btn" data-a="editv" data-id="${x.id}">編輯</button><button class="btn d" data-a="delv" data-id="${x.id}">刪除</button></div></div>${nd.length?`<div class="needs"><div class="lab" style="margin-bottom:4px">所需</div><div class="grid">${nd.map(needCard).join('')}</div></div>`:''}</div>`;
+}
+function vaseVisitorBody(items){
+  const cur=find(items,openVs);
+  const panel=cur?`<div class="card" id="vpanel" style="margin-top:10px"><b style="font-size:16px">${esc(cur.name)}</b><div class="lab" style="margin-top:6px">所需</div>${(cur.needs||[]).length?`<div class="grid" style="margin-top:6px">${cur.needs.map(needCard).join('')}</div>`:'<div class="empty">尚無所需資料</div>'}</div>`:'';
+  return `<div class="grid">${items.map(x=>`<div class="item ${x.rar?'r-'+esc(x.rar):''} ${x.id===openVs?'sel':''}" data-a="openvs" data-id="${x.id}" style="cursor:pointer">${img(x.img)}<div class="n">${esc(x.name)}</div>${vsn(x)?`<div class="t">${esc(vsn(x))}</div>`:''}</div>`).join('')}</div>${panel}`;
 }
 function renderVase(){
   LKc=buildLookup();
-  if(!adm()){const L=vaseSorted();return L.length?renderVaseView(L):'<div class="empty">尚無資料</div>'}
-  let h=adm()?'<button class="btn p" data-a="addv">＋ 新增花瓶</button> <button class="btn" data-a="batchv">批次新增花瓶</button>':'',last='';
   const L=vaseSorted();
-  L.forEach(x=>{
-    const cn=(VCOL.find(c=>c[0]===x.rar)||[,,'未分類'])[2],gk=x.rar+'|'+x.src;
-    if(gk!==last){h+=`<div class="vh">${cn}・${esc(x.src||'未分類')}</div>`;last=gk}
-    const sn=x.src==='其他'?(x.srcx||'其他'):(x.src||'');
-    const nd=x.needs||[];
-    h+=`<div class="vase"><div class="item ${x.rar?'r-'+esc(x.rar):''}">${img(x.img)}<div class="n">${esc(x.name)}</div>${sn?`<div class="t">${esc(sn)}</div>`:''}${adm()?`<div class="acts"><button class="btn" data-a="editv" data-id="${x.id}">編輯</button><button class="btn d" data-a="delv" data-id="${x.id}">刪除</button></div>`:''}</div>${nd.length?`<div class="needs"><div class="lab" style="margin-bottom:4px">所需</div><div class="grid">${nd.map(n=>`${needCard(n)}`).join('')}</div></div>`:''}</div>`;
-  });
-  return h||'<div class="empty">尚無資料</div>';
+  const top=adm()?'<button class="btn p" data-a="addv">＋ 新增花瓶</button> <button class="btn" data-a="batchv">批次新增花瓶</button>':'';
+  if(!L.length)return top+'<div class="empty">尚無資料</div>';
+  const cols=[];
+  L.forEach(x=>{let c=cols[cols.length-1];if(!c||c.rar!==x.rar){c={rar:x.rar,srcs:[]};cols.push(c)}let g=c.srcs[c.srcs.length-1];if(!g||g.src!==x.src){g={src:x.src,items:[]};c.srcs.push(g)}g.items.push(x)});
+  const hint=adm()?'':'<div class="empty" style="padding:8px 0">點開底色與來源，再點花瓶名稱查看所需；點圖片可放大。</div>';
+  return top+hint+`<div style="margin-top:10px">${cols.map(c=>{
+    const v=VCOL.find(z=>z[0]===c.rar),n=c.srcs.reduce((a,g)=>a+g.items.length,0);
+    return dt('v:'+c.rar,`${dot(v?v[1]:'#ddd')}${v?v[2]:'未分類'}（${n}）`,c.srcs.map(g=>dt('v:'+c.rar+':'+g.src,`${esc(g.src||'未分類')}（${g.items.length}）`,adm()?g.items.map(vaseRow).join(''):vaseVisitorBody(g.items),2)).join(''),1);
+  }).join('')}</div>`;
 }
 function vaseBatch(){
   const ov=document.createElement('div');ov.className='ov';
@@ -622,20 +634,31 @@ function batchAdd(l,parent,edit){
 
 /* ---------- 其他花源 ---------- */
 function renderOf(){
+  LKc=buildLookup();
   const D=S.other.of||{};
-  return OF.map(([k,t])=>`<h2>${t}</h2>${adm()?`<button class="btn p" data-a="batchof" data-k="${k}">＋ 批次新增</button>`:''}<div class="grid" style="margin-top:10px">${(D[k]||[]).map(x=>`<div class="item ${x.rar?'r-'+esc(x.rar):''}">${img(x.img)}<div class="n">${esc(x.name)}</div>${adm()?`<div class="acts"><button class="btn" data-a="editof" data-k="${k}" data-id="${x.id}">編輯</button><button class="btn d" data-a="delof" data-k="${k}" data-id="${x.id}">刪除</button></div>`:''}</div>`).join('')||'<div class="empty">尚無資料</div>'}</div>`).join('');
+  const COLS=[['gold','金色','#f2cf5b'],['purple','紫色','#c9a2e6'],['blue','藍色','#8fbdf0'],['','未選底色','#ddd']];
+  const ofImg=(x,k)=>x.img||(k==='zb'&&LKc[(x.name||'').trim()]?LKc[(x.name||'').trim()].img:'');
+  return OF.map(([k,t])=>{
+    const L=D[k]||[];
+    const inner=(adm()?`<button class="btn p" data-a="batchof" data-k="${k}">＋ 批次新增</button>`:'')+`<div style="margin-top:10px">${COLS.map(([c,cn,hex])=>{
+      const items=L.filter(x=>(x.rar||'')===c);
+      if(!c&&!items.length)return '';
+      return dt(`of:${k}:${c||'none'}`,`${dot(hex)}${cn}（${items.length}）`,`<div class="grid">${items.map(x=>`<div class="item ${x.rar?'r-'+esc(x.rar):''}">${img(ofImg(x,k))}<div class="n">${esc(x.name)}</div>${adm()?`<div class="acts"><button class="btn" data-a="editof" data-k="${k}" data-id="${x.id}">編輯</button><button class="btn d" data-a="delof" data-k="${k}" data-id="${x.id}">刪除</button></div>`:''}</div>`).join('')||'<div class="empty">尚無資料</div>'}</div>`,2)}).join('')}</div>`;
+    return dt('of:'+k,`${t}（${L.length}）`,inner,1);
+  }).join('');
 }
 function ofBatch(k){
   const T=(OF.find(x=>x[0]===k)||[,''])[1];
   const ov=document.createElement('div');ov.className='ov';
-  ov.innerHTML=`<div class="md" style="max-width:520px"><h3>批次新增・${T}</h3><div class="hint" style="font-size:12px;color:var(--mu)">同一批共用「${T}」分類與底色（底色可不選）。</div>
+  ov.innerHTML=`<div class="md" style="max-width:520px"><h3>批次新增・${T}</h3><div class="hint" style="font-size:12px;color:var(--mu)">同一批共用「${T}」分類與底色（底色可不選）。${k==='zb'?'圖片可留空，系統會依名稱自動尋找。':''}</div>
   <label>底色</label><div class="rar" id="ofc">${OFC.map(([c,h])=>`<span class="sw" data-r="${c}" style="background:${h}"></span>`).join('')}</div>
   <label>項目（名稱＋圖片）</label><div id="ofr"></div><button class="btn" id="ofadd" type="button">＋ 新增一列</button>
   <div class="foot"><button class="btn" data-x>取消</button><button class="btn p" data-ok>全部儲存</button></div></div>`;
-  const rows=ov.querySelector('#ofr'),CAP=30;
+  const rows=ov.querySelector('#ofr'),CAP=30,LK=k==='zb'?buildLookup():{};
+  const updAuto=r=>{const a=LK[r.querySelector('.bn').value.trim()],own=r.querySelector('.bf').files[0];r.querySelector('.auto').innerHTML=(k==='zb'&&!own&&a)?img(a.img)+'<div style="font-size:12px;color:var(--ok)">自動帶入圖片</div>':''};
   const refresh=()=>{const n=rows.children.length;ov.querySelector('#ofadd').style.display=n>=CAP?'none':'';[...rows.children].forEach(r=>r.querySelector('.bx').style.display=n>1?'':'none')};
   const mk=()=>{const d=document.createElement('div');d.className='crow';d.dataset.img='';d.style.cssText='border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px';
-    d.innerHTML='<input type="text" class="bn" placeholder="名稱"><input type="file" accept="image/*" class="bf" style="margin-top:6px"> <button class="btn d bx" type="button" style="margin-top:6px">移除</button>';
+    d.innerHTML='<input type="text" class="bn" placeholder="名稱"><div class="auto" style="margin-top:6px"></div><input type="file" accept="image/*" class="bf" style="margin-top:6px"> <button class="btn d bx" type="button" style="margin-top:6px">移除</button>';
     rows.appendChild(d);refresh()};
   for(let i=0;i<3;i++)mk();
   ov.addEventListener('click',e=>{const t=e.target;
@@ -643,7 +666,8 @@ function ofBatch(k){
     if(t.classList.contains('bx')){t.closest('.crow').remove();refresh()}
     if(t.id==='ofadd'&&rows.children.length<CAP)mk();
   });
-  ov.addEventListener('change',e=>{const t=e.target;if(t.classList.contains('bf')){const r=t.closest('.crow');delete r.dataset.done;r.dataset.img=''}});
+  ov.addEventListener('change',e=>{const t=e.target;if(t.classList.contains('bf')){const r=t.closest('.crow');delete r.dataset.done;r.dataset.img='';updAuto(r)}});
+  ov.addEventListener('input',e=>{if(e.target.classList.contains('bn'))updAuto(e.target.closest('.crow'))});
   document.body.appendChild(ov);
   ov.querySelector('[data-x]').onclick=()=>ov.remove();
   ov.querySelector('[data-ok]').onclick=async e=>{
